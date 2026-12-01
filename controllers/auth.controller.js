@@ -19,4 +19,14 @@ async function login(req, res) {
   }
 }
 
-module.exports = { registrar, login };
+async function me(req, res) {
+  try { return res.json({ success: true, user: await authService.obtenerUsuario(req.user.sub) }); }
+  catch (error) { return res.status(error.status || 500).json({ success: false, message: error.status ? error.message : 'Error al consultar el perfil' }); }
+}
+
+async function actualizarPerfil(req, res) {
+  try { return res.json({ success: true, user: await authService.actualizarPerfil(req.user.sub, req.body) }); }
+  catch (error) { const status = error.status || (error.code === 11000 ? 409 : 500); return res.status(status).json({ success: false, message: status === 500 ? 'Error al actualizar el perfil' : (error.message || 'El correo ya está registrado') }); }
+}
+
+module.exports = { registrar, login, me, actualizarPerfil };

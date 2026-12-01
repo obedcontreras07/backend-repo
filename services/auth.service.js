@@ -22,6 +22,8 @@ async function registrarUsuario(datos) {
     error.status = 400;
     throw error;
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { const error = new Error('El correo electrónico no es válido'); error.status = 400; throw error; }
+  if (password.length < 8) { const error = new Error('La contraseña debe tener al menos 8 caracteres'); error.status = 400; throw error; }
 
   const existe = await User.findOne({ $or: [{ email: email.trim().toLowerCase() }, { accountNumber: accountNumber.trim() }] });
   if (existe) {
@@ -52,4 +54,24 @@ async function iniciarSesion(accountNumber, password) {
   return { token, user: usuarioPublico(user) };
 }
 
-module.exports = { registrarUsuario, iniciarSesion };
+async function obtenerUsuario(userId) {
+  const user = await User.findById(userId);
+  if (!user) { const error = new Error('Usuario no encontrado'); error.status = 404; throw error; }
+  return usuarioPublico(user);
+}
+
+async function actualizarPerfil(userId, datos) {
+  const permitidos = ['firstName', 'lastName', 'email', 'career'];
+  const cambios = Object.fromEntries(Object.entries(datos).filter(([key]) => permitidos.includes(key)));
+  if (!Object.keys(cambios).length) { const error = new Error('Envía al menos un campo editable'); error.status = 400; throw error; }
+  for (const [key, value] of Object.entries(cambios)) {
+    if (typeof value !== 'string' || !value.trim()) { const error = new Error(`El campo ${key} no puede estar vacío`); error.status = 400; throw error; }
+    cambios[key] = value.trim();
+  }
+  if (cambios.email) cambios.email = cambios.email.toLowerCase();
+  const user = await User.findByIdAndUpdate(userId, cambios, { returnDocument: 'after', runValidators: true });
+  if (!user) { const error = new Error('Usuario no encontrado'); error.status = 404; throw error; }
+  return usuarioPublico(user);
+}
+
+module.exports = { registrarUsuario, iniciarSesion, obtenerUsuario, actualizarPerfil };
