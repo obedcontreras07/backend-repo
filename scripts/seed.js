@@ -3,6 +3,8 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const Section = require('../models/Section');
 const Subject = require('../models/Subject');
+const User = require('../models/User');
+const bcrypt = require('bcryptjs');
 
 const catalog = [
   { code: 'INF-310', name: 'Programación Web', credits: 4, teacherName: 'Ing. Carlos Mendoza', schedule: ['Lunes 08:00 - 09:30', 'Miércoles 08:00 - 09:30'], enrolledCount: 18, capacity: 30 },
@@ -15,6 +17,12 @@ const catalog = [
 async function cargarCatalogo() {
   try {
     await mongoose.connect(process.env.MONGO_URI);
+    const accountNumber = process.env.ADMIN_ACCOUNT_NUMBER || 'admin';
+    const password = process.env.ADMIN_PASSWORD || 'Admin123!';
+    await User.findOneAndUpdate({ accountNumber }, {
+      firstName: 'Administrador', lastName: 'Académico', email: process.env.ADMIN_EMAIL || 'admin@unah.test',
+      accountNumber, career: 'Administración Académica', role: 'admin', passwordHash: await bcrypt.hash(password, 12)
+    }, { upsert: true, runValidators: true });
     for (const item of catalog) {
       const { teacherName, schedule, enrolledCount, capacity, ...subjectData } = item;
       const subject = await Subject.findOneAndUpdate(
@@ -26,7 +34,7 @@ async function cargarCatalogo() {
         { upsert: true, runValidators: true }
       );
     }
-    console.log(`${catalog.length} asignaturas y secciones de demostración cargadas`);
+    console.log(`${catalog.length} asignaturas y secciones cargadas. Admin de prueba: ${accountNumber} / ${password}`);
   } catch (error) {
     console.error('No se pudo cargar el catálogo:', error.message);
     process.exitCode = 1;

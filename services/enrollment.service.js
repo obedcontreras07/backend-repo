@@ -1,11 +1,18 @@
 const Enrollment = require('../models/Enrollment');
 const Section = require('../models/Section');
+const Period = require('../models/Period');
 
 async function confirmarMatricula(userId, datos) {
   const { sectionIds, period } = datos;
   if (!Array.isArray(sectionIds) || sectionIds.length === 0 || !period) {
     const error = new Error('Envía period y una lista sectionIds con al menos una sección');
     error.status = 400;
+    throw error;
+  }
+  const periodoAbierto = await Period.findOne({ code: period, status: 'open' });
+  if (!periodoAbierto) {
+    const error = new Error('El período indicado no está activo');
+    error.status = 409;
     throw error;
   }
   if (new Set(sectionIds).size !== sectionIds.length) {

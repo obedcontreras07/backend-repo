@@ -10,7 +10,8 @@ function usuarioPublico(user) {
     name: `${user.firstName} ${user.lastName}`,
     email: user.email,
     accountNumber: user.accountNumber,
-    career: user.career
+    career: user.career,
+    role: user.role
   };
 }
 
@@ -44,7 +45,7 @@ async function iniciarSesion(accountNumber, password) {
   }
 
   const token = jwt.sign(
-    { sub: user._id.toString(), accountNumber: user.accountNumber },
+    { sub: user._id.toString(), accountNumber: user.accountNumber, role: user.role },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
   );
