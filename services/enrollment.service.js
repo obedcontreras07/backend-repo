@@ -54,6 +54,12 @@ async function confirmarMatricula(userId, datos) {
       const names = await Subject.find({ _id: { $in: missing } }).select('code');
       throw error(400, `Falta aprobar prerrequisitos: ${names.map(x => x.code).join(', ')}`);
     }
+    for (const group of section.subject.prerequisiteGroups || []) {
+      if (group.length && !group.some(id => completed.has(id.toString()))) {
+        const alternatives = await Subject.find({ _id: { $in: group } }).select('code');
+        throw error(400, `Falta aprobar uno de estos prerrequisitos: ${alternatives.map(x => x.code).join(' o ')}`);
+      }
+    }
   }
   for (let i = 0; i < secciones.length; i++) for (let j = i + 1; j < secciones.length; j++) {
     if (horariosChocan(secciones[i].schedule, secciones[j].schedule)) throw error(409, 'Hay un choque de horario entre las secciones seleccionadas');

@@ -9,9 +9,11 @@ API REST para el Sistema Integral de Matrícula Universitaria. Usa Node.js, Expr
 3. Carga los datos ficticios: `npm run seed`.
 4. Inicia el servidor: `npm run dev`.
 
-La API queda en `http://localhost:3000`; `GET /api/health` confirma que el servidor está activo y `GET /api/subjects` permite consultar el catálogo. El seed crea un período activo configurable (`ACADEMIC_PERIOD`, por defecto `II-2026`), un administrador y un estudiante de demostración. Las cuentas de ejemplo se pueden cambiar con variables `ADMIN_*` y `STUDENT_*` del `.env`.
+La API queda en `http://localhost:3000`; `GET /api/health` confirma que el servidor está activo y `GET /api/subjects` permite consultar el catálogo. El seed crea un período activo configurable (`ACADEMIC_PERIOD`, por defecto `II-2026`), un administrador y un estudiante de demostración. Puedes reemplazar las credenciales de demostración mediante las variables `ADMIN_*` y `STUDENT_*` del archivo `.env`; el seed no imprime contraseñas.
 
 El seed es repetible: conserva las matrículas existentes y recalcula los cupos ocupados desde los documentos de matrícula. No uses datos personales reales.
+
+El catálogo curricular se basa únicamente en el plan 2024 entregado para este proyecto. `data/curriculum-2024.js` conserva código, nombre, créditos, período sugerido y prerrequisitos; crea cinco secciones con horario ficticio para demostración. Los códigos `ELEC-*` y `OPT-*-2024` identifican internamente los espacios electivos/optativos que el trifolio no codifica. El documento declara 56 asignaturas y 215 UV, pero las filas visibles transcritas producen 61 registros incluyendo seis espacios optativos/electivos y 229 UV; se conserva la información por fila y esa diferencia debe confirmarse con la versión oficial antes de usarla fuera de la demostración.
 
 ## Rutas
 
@@ -65,4 +67,8 @@ Las cuentas registradas públicamente siempre reciben rol `student`. No se acept
 
 ## Variables de entorno
 
-Consulta `.env.example`. `FRONTEND_ORIGIN` admite una lista separada por comas. Configura credenciales propias fuera de la demostración local; el archivo `.env` no se versiona.
+Consulta `.env.example`. `FRONTEND_ORIGIN` admite una lista separada por comas. El archivo `.env` no se versiona.
+
+## Colección Postman
+
+Importa `postman/Registro_UNAH.postman_collection.json` y, opcionalmente, `postman/Registro_UNAH_Local.postman_environment.json.example`. El entorno de ejemplo contiene campos de usuario, contraseña y token vacíos: complétalos únicamente en tu Postman local. No guardes credenciales reales en la colección ni subas un entorno ya configurado al repositorio. Las peticiones no incluyen scripts de pruebas automatizadas.

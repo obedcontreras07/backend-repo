@@ -7,3 +7,5 @@ logs/
 npm-debug.log
 yarn-error.log
 dist/
+/postman/*.local.postman_environment.json
+/postman/*.local.postman_environment.json

@@ -1,0 +1,892 @@
+{
+  "info": {
+    "_postman_id": "f0fdf77d-f5e9-44b1-8313-72b586602bbc",
+    "name": "Sistema Registro UNAH - Backend",
+    "description": "Peticiones manuales para recorrer la API. Configura usuario, contraseña, tokens e identificadores solo en un entorno local de Postman; no se incluyen credenciales ni scripts automatizados.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Estado y autenticación",
+      "item": [
+        {
+          "name": "Estado API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Comprueba que Express está activo."
+          }
+        },
+        {
+          "name": "Registrar estudiante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Usa valores ficticios y únicos definidos en el entorno local.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Estudiante\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"{{studentEmail}}\",\n  \"accountNumber\": \"{{studentAccountNumber}}\",\n  \"career\": \"Ingeniería en Sistemas\",\n  \"password\": \"{{studentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login administrador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Requiere credenciales locales en el entorno de Postman.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{adminAccountNumber}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login estudiante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Requiere credenciales locales en el entorno de Postman.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNumber\": \"{{studentAccountNumber}}\",\n  \"password\": \"{{studentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar perfil",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Consulta la cuenta del token estudiante."
+          }
+        },
+        {
+          "name": "Actualizar perfil",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Solo se actualizan campos de perfil permitidos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Estudiante\",\n  \"lastName\": \"Prueba\",\n  \"email\": \"{{studentEmail}}\",\n  \"career\": \"Ingeniería en Sistemas\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catálogo",
+      "item": [
+        {
+          "name": "Buscar asignaturas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/subjects?q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "subjects?q="
+              ]
+            },
+            "description": "Busca por código o nombre. Reemplaza q con texto para filtrar."
+          }
+        },
+        {
+          "name": "Listar secciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sections?available=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sections?available=true"
+              ]
+            },
+            "description": "Muestra secciones del período abierto con cupos disponibles."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Matrícula de estudiante",
+      "item": [
+        {
+          "name": "Confirmar matrícula",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enroll",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enroll"
+              ]
+            },
+            "description": "Requiere el período abierto y sectionId(s) válidos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": \"{{periodCode}}\",\n  \"sectionIds\": [\n    \"{{sectionId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar mi matrícula",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enroll/me?period={{periodCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enroll",
+                "me?period={{periodCode}}"
+              ]
+            },
+            "description": "Consulta matrícula persistida del estudiante."
+          }
+        },
+        {
+          "name": "Consultar historial",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enroll/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enroll",
+                "history"
+              ]
+            },
+            "description": "Consulta matrículas y movimientos de retiro."
+          }
+        },
+        {
+          "name": "Consultar comprobante",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enroll/{{enrollmentId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enroll",
+                "{{enrollmentId}}",
+                "receipt"
+              ]
+            },
+            "description": "Reemplaza enrollmentId con el identificador devuelto al confirmar."
+          }
+        },
+        {
+          "name": "Retirar sección",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/enroll/{{enrollmentId}}/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "enroll",
+                "{{enrollmentId}}",
+                "withdraw"
+              ]
+            },
+            "description": "Requiere estar antes de la fecha límite de retiro.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sectionId\": \"{{sectionId}}\",\n  \"reason\": \"Prueba manual\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administración académica",
+      "item": [
+        {
+          "name": "Listar asignaturas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/subjects?all=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "subjects?all=true"
+              ]
+            },
+            "description": "Incluye asignaturas activas e inactivas."
+          }
+        },
+        {
+          "name": "Crear asignatura",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "subjects"
+              ]
+            },
+            "description": "Créditos debe ser entero positivo. prerequisiteIds es opcional.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{newSubjectCode}}\",\n  \"name\": \"Asignatura de prueba\",\n  \"credits\": 3,\n  \"description\": \"Registro de prueba manual\",\n  \"prerequisiteIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Editar asignatura",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/subjects/{{subjectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "description": "Actualiza los campos enviados.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Asignatura actualizada\",\n  \"credits\": 3,\n  \"prerequisiteIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado asignatura",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/subjects/{{subjectId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "subjects",
+                "{{subjectId}}",
+                "status"
+              ]
+            },
+            "description": "Envía status active o inactive.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Desactivar asignatura",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/subjects/{{subjectId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "subjects",
+                "{{subjectId}}",
+                "deactivate"
+              ]
+            },
+            "description": "La asignatura se conserva para el historial."
+          }
+        },
+        {
+          "name": "Listar secciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections?all=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections?all=true"
+              ]
+            },
+            "description": "Incluye secciones inactivas."
+          }
+        },
+        {
+          "name": "Crear sección",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections"
+              ]
+            },
+            "description": "subject y period requieren IDs Mongo válidos. schedule debe indicar día y horas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"{{subjectId}}\",\n  \"period\": \"{{periodId}}\",\n  \"sectionCode\": \"B\",\n  \"teacherName\": \"Docente de prueba\",\n  \"schedule\": [\n    \"Lunes 08:00 - 09:30\"\n  ],\n  \"classroom\": \"Aula de prueba\",\n  \"capacity\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Editar sección",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections/{{sectionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections",
+                "{{sectionId}}"
+              ]
+            },
+            "description": "No permite reducir el cupo bajo la ocupación actual.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teacherName\": \"Docente actualizado\",\n  \"classroom\": \"Aula actualizada\",\n  \"capacity\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Desactivar sección",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/sections/{{sectionId}}/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "sections",
+                "{{sectionId}}",
+                "deactivate"
+              ]
+            },
+            "description": "Desactiva la sección sin borrarla."
+          }
+        },
+        {
+          "name": "Listar períodos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/periods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "periods"
+              ]
+            },
+            "description": "Consulta períodos configurados."
+          }
+        },
+        {
+          "name": "Abrir o cerrar período",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/period",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "period"
+              ]
+            },
+            "description": "Puede recibir enrollmentStart, enrollmentEnd y withdrawalDeadline como fechas ISO opcionales.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{periodCode}}\",\n  \"status\": \"open\",\n  \"maxCredits\": 18\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar estudiantes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "students"
+              ]
+            },
+            "description": "Solo devuelve campos públicos de estudiantes."
+          }
+        },
+        {
+          "name": "Registrar materias aprobadas",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/students/{{studentId}}/completed-subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "students",
+                "{{studentId}}",
+                "completed-subjects"
+              ]
+            },
+            "description": "Usa IDs de asignaturas aprobadas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subjectIds\": [\n    \"{{subjectId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar matrículas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/enrollments?period={{periodCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "enrollments?period={{periodCode}}"
+              ]
+            },
+            "description": "Consulta matrículas; se puede omitir el filtro period."
+          }
+        },
+        {
+          "name": "Reporte de ocupación",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "sections"
+              ]
+            },
+            "description": "Muestra cupos ocupados y disponibles."
+          }
+        },
+        {
+          "name": "Reporte de demanda",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/demand",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "demand"
+              ]
+            },
+            "description": "Agrupa ocupación y capacidad por asignatura."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    }
+  ]
+}
