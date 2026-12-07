@@ -36,9 +36,19 @@ async function periodo(req, res) { try {
   if (status === 'open') await Period.updateMany({ _id: { $ne: data._id } }, { status: 'closed' });
   res.json({ success: true, data });
 } catch (e) { fail(res, e); } }
-async function estudiantes(req, res) { try { const data = await User.find({ role: 'student' }).select('firstName lastName email accountNumber career createdAt').sort({ lastName: 1 }); res.json({ success: true, total: data.length, data }); } catch (e) { fail(res, e); } }
+async function estudiantes(req, res) { try { const data = await User.find({ role: 'student' }).select('firstName lastName email accountNumber career completedSubjects createdAt').sort({ lastName: 1 }); res.json({ success: true, total: data.length, data }); } catch (e) { fail(res, e); } }
 async function actualizarAprobadas(req, res) { try { const { subjectIds } = req.body; if (!Array.isArray(subjectIds)) return res.status(400).json({ success: false, message: 'Envía subjectIds como una lista' }); const subjects = await Subject.find({ _id: { $in: subjectIds } }).select('_id'); if (subjects.length !== new Set(subjectIds).size) return res.status(400).json({ success: false, message: 'La lista contiene asignaturas inexistentes o duplicadas' }); const student = await User.findOneAndUpdate({ _id: req.params.id, role: 'student' }, { completedSubjects: subjectIds }, { returnDocument: 'after', runValidators: true }).select('firstName lastName accountNumber completedSubjects'); if (!student) return res.status(404).json({ success: false, message: 'Estudiante no encontrado' }); res.json({ success: true, data: student }); } catch (e) { fail(res, e); } }
 async function matriculas(req, res) { try { const filter = req.query.period ? { period: req.query.period } : {}; const data = await Enrollment.find(filter).sort({ enrolledAt: -1 }).populate('user', 'firstName lastName accountNumber email career').populate({ path: 'sections', populate: { path: 'subject', select: 'code name credits' } }); res.json({ success: true, total: data.length, data }); } catch (e) { fail(res, e); } }
 async function periodos(req, res) { try { const data = await Period.find().sort({ createdAt: -1 }); res.json({ success: true, total: data.length, data }); } catch (e) { fail(res, e); } }
+async function eliminarPeriodo(req, res) { try {
+  const period = await Period.findById(req.params.id);
+  if (!period) return res.status(404).json({ success: false, message: 'Período no encontrado' });
+  if (period.status === 'open') return res.status(409).json({ success: false, message: 'No puedes eliminar un período abierto. Ciérralo primero.' });
+  const hasEnrollments = await Enrollment.exists({ period: period.code });
+  if (hasEnrollments) return res.status(409).json({ success: false, message: 'No puedes eliminar un período que ya tiene matrículas registradas' });
+  await Section.deleteMany({ period: period._id });
+  await Period.deleteOne({ _id: period._id });
+  res.json({ success: true, message: `Período ${period.code} eliminado correctamente` });
+} catch (e) { fail(res, e); } }
 async function demanda(req, res) { try { const data = await Section.aggregate([{ $match: { status: 'active' } }, { $group: { _id: '$subject', sections: { $sum: 1 }, enrolledCount: { $sum: '$enrolledCount' }, capacity: { $sum: '$capacity' } } }, { $sort: { enrolledCount: -1 } }, { $lookup: { from: 'subjects', localField: '_id', foreignField: '_id', as: 'subject' } }, { $unwind: '$subject' }, { $project: { _id: 0, subject: { code: '$subject.code', name: '$subject.name' }, sections: 1, enrolledCount: 1, capacity: 1 } }]); res.json({ success: true, total: data.length, data }); } catch (e) { fail(res, e); } }
-module.exports = { listarAsignaturas, crearAsignatura, editarAsignatura, desactivarAsignatura, listarSecciones, crearSeccion, editarSeccion, desactivarSeccion, ocupacion, periodo, periodos, estudiantes, actualizarAprobadas, matriculas, demanda };
+module.exports = { listarAsignaturas, crearAsignatura, editarAsignatura, desactivarAsignatura, listarSecciones, crearSeccion, editarSeccion, desactivarSeccion, ocupacion, periodo, periodos, eliminarPeriodo, estudiantes, actualizarAprobadas, matriculas, demanda };

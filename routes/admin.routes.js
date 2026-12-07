@@ -6,7 +6,7 @@ router.use(auth, admin);
 router.get('/subjects', c.listarAsignaturas); router.post('/subjects', c.crearAsignatura); router.put('/subjects/:id', c.editarAsignatura); router.patch('/subjects/:id/status', c.editarAsignatura); router.patch('/subjects/:id/deactivate', c.desactivarAsignatura);
 router.get('/sections', c.listarSecciones); router.post('/sections', c.crearSeccion); router.put('/sections/:id', c.editarSeccion); router.patch('/sections/:id/deactivate', c.desactivarSeccion);
 router.get('/occupancy', c.ocupacion); router.put('/period', c.periodo);
-router.get('/periods', c.periodos);
+router.get('/periods', c.periodos); router.delete('/periods/:id', c.eliminarPeriodo);
 router.get('/students', c.estudiantes); router.put('/students/:id/completed-subjects', c.actualizarAprobadas); router.get('/enrollments', c.matriculas);
 router.get('/reports/sections', c.ocupacion); router.get('/reports/demand', c.demanda);
 module.exports = router;

@@ -6,6 +6,7 @@ const authRoutes = require('./routes/auth.routes');
 const adminRoutes = require('./routes/admin.routes');
 const enrollmentRoutes = require('./routes/enrollment.routes');
 const healthRoutes = require('./routes/health.routes');
+const periodRoutes = require('./routes/period.routes');
 const sectionRoutes = require('./routes/section.routes');
 const subjectRoutes = require('./routes/subject.routes');
 
@@ -25,6 +26,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/sections', sectionRoutes);
+app.use('/api/periods', periodRoutes);
 app.use('/api/enroll', enrollmentRoutes);
 app.use('/api/enrollments', enrollmentRoutes);
 

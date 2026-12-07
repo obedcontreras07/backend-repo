@@ -55,9 +55,12 @@ async function iniciarSesion(accountNumber, password) {
 }
 
 async function obtenerUsuario(userId) {
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).populate('completedSubjects', 'code name credits curriculumPeriod');
   if (!user) { const error = new Error('Usuario no encontrado'); error.status = 404; throw error; }
-  return usuarioPublico(user);
+  return {
+    ...usuarioPublico(user),
+    completedSubjects: user.completedSubjects || []
+  };
 }
 
 async function actualizarPerfil(userId, datos) {
