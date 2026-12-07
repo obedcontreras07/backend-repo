@@ -10,7 +10,10 @@ const sectionSchema = new mongoose.Schema({
   classroom: { type: String, trim: true, default: '' },
   capacity: { type: Number, required: true, min: 1, validate: Number.isInteger },
   enrolledCount: { type: Number, default: 0, min: 0 },
-  status: { type: String, enum: ['active', 'inactive'], default: 'active' }
+  status: { type: String, enum: ['active', 'inactive'], default: 'active' },
+  cancellationReason: { type: String, trim: true, maxlength: 500, default: '' },
+  cancelledAt: Date,
+  cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });
 
 sectionSchema.index({ subject: 1, period: 1, sectionCode: 1 }, { unique: true, partialFilterExpression: { period: { $exists: true } } });

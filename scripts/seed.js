@@ -76,6 +76,8 @@ async function cargarCatalogo() {
     await Section.updateMany({ subject: { $nin: demoSubjectIds } }, { status: 'inactive' });
     for (const item of demoSections) {
       const subject = subjectsByCode[item.subjectCode];
+      const currentSection = await Section.findOne({ subject: subject._id, period: period._id, sectionCode: 'A' });
+      if (currentSection?.cancelledAt) continue;
       await Section.findOneAndUpdate(
         { subject: subject._id, period: period._id, sectionCode: 'A' },
         { $set: {

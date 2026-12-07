@@ -654,13 +654,18 @@
           }
         },
         {
-          "name": "Desactivar sección",
+          "name": "Cancelar sección",
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Authorization",
                 "value": "Bearer {{adminToken}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
                 "type": "text"
               }
             ],
@@ -676,7 +681,16 @@
                 "deactivate"
               ]
             },
-            "description": "Desactiva la sección sin borrarla."
+            "description": "Cancela la sección, la retira de las matrículas existentes y registra el motivo y administrador responsable.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Cancelación administrativa de la sección\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

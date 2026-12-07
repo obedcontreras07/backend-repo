@@ -26,65 +26,72 @@ async function confirmarMatricula(userId, datos) {
   if (!sectionIds.every(mongoose.isValidObjectId)) throw error(400, 'Una o más secciones tienen un identificador inválido');
   if (new Set(sectionIds).size !== sectionIds.length) throw error(400, 'La lista contiene secciones repetidas');
 
-  const periodo = await Period.findOne({ code: String(periodCode).trim(), status: 'open' });
-  if (!periodo) throw error(409, 'El período indicado no está activo');
-  if (periodo.enrollmentStart && Date.now() < periodo.enrollmentStart.getTime()) throw error(409, 'El período de matrícula todavía no inicia');
-  validarFecha(periodo, 'enrollmentEnd', 'El plazo de matrícula ha finalizado');
-  const existente = await Enrollment.findOne({ user: userId, period: periodo.code });
-  if (existente) throw error(409, 'Ya existe una matrícula para este período');
-
-  const [user, secciones] = await Promise.all([
-    User.findById(userId),
-    Section.find({ _id: { $in: sectionIds }, status: 'active' }).populate('subject')
-  ]);
-  if (!user) throw error(404, 'Usuario no encontrado');
-  if (secciones.length !== sectionIds.length) throw error(400, 'Una o más secciones no existen o están inactivas');
-  if (secciones.some(s => s.period && s.period.toString() !== periodo._id.toString())) throw error(400, 'Una o más secciones pertenecen a otro período');
-  if (secciones.some(s => !s.subject || s.subject.status === 'inactive')) throw error(400, 'Una o más asignaturas están inactivas');
-
-  const subjectIds = secciones.map(s => s.subject._id.toString());
-  if (new Set(subjectIds).size !== subjectIds.length) throw error(400, 'No puedes matricular dos secciones de la misma asignatura');
-  const maxCredits = periodo.maxCredits || Number(process.env.MAX_CREDITS) || 18;
-  const credits = secciones.reduce((sum, section) => sum + section.subject.credits, 0);
-  if (credits > maxCredits) throw error(400, `La matrícula supera el máximo de ${maxCredits} créditos`);
-  const completed = new Set((user.completedSubjects || []).map(id => id.toString()));
-  for (const section of secciones) {
-    const missing = (section.subject.prerequisiteIds || []).filter(id => !completed.has(id.toString()));
-    if (missing.length) {
-      const names = await Subject.find({ _id: { $in: missing } }).select('code');
-      throw error(400, `Falta aprobar prerrequisitos: ${names.map(x => x.code).join(', ')}`);
-    }
-    for (const group of section.subject.prerequisiteGroups || []) {
-      if (group.length && !group.some(id => completed.has(id.toString()))) {
-        const alternatives = await Subject.find({ _id: { $in: group } }).select('code');
-        throw error(400, `Falta aprobar uno de estos prerrequisitos: ${alternatives.map(x => x.code).join(' o ')}`);
-      }
-    }
-  }
-  for (let i = 0; i < secciones.length; i++) for (let j = i + 1; j < secciones.length; j++) {
-    if (horariosChocan(secciones[i].schedule, secciones[j].schedule)) throw error(409, 'Hay un choque de horario entre las secciones seleccionadas');
-  }
-
-  const reservadas = [];
-  let enrollment;
+  const session = await mongoose.startSession();
+  let enrollmentId;
   try {
-    for (const id of sectionIds) {
-      const section = await Section.findOneAndUpdate(
-        { _id: id, status: 'active', $expr: { $lt: ['$enrolledCount', '$capacity'] } },
-        { $inc: { enrolledCount: 1 } }, { returnDocument: 'after' }
+    await session.withTransaction(async () => {
+      const periodo = await Period.findOne({ code: String(periodCode).trim(), status: 'open' }).session(session);
+      if (!periodo) throw error(409, 'El período indicado no está activo');
+      if (periodo.enrollmentStart && Date.now() < periodo.enrollmentStart.getTime()) throw error(409, 'El período de matrícula todavía no inicia');
+      validarFecha(periodo, 'enrollmentEnd', 'El plazo de matrícula ha finalizado');
+      const existente = await Enrollment.findOne({ user: userId, period: periodo.code }).session(session);
+      if (existente) throw error(409, 'Ya existe una matrícula para este período');
+
+      const user = await User.findById(userId).session(session);
+      const secciones = await Section.find({ _id: { $in: sectionIds }, status: 'active' })
+        .populate('subject')
+        .session(session);
+      if (!user) throw error(404, 'Usuario no encontrado');
+      if (secciones.length !== sectionIds.length) throw error(400, 'Una o más secciones no existen o están inactivas');
+      if (secciones.some(s => s.period && s.period.toString() !== periodo._id.toString())) throw error(400, 'Una o más secciones pertenecen a otro período');
+      if (secciones.some(s => !s.subject || s.subject.status === 'inactive')) throw error(400, 'Una o más asignaturas están inactivas');
+
+      const subjectIds = secciones.map(s => s.subject._id.toString());
+      if (new Set(subjectIds).size !== subjectIds.length) throw error(400, 'No puedes matricular dos secciones de la misma asignatura');
+      const maxCredits = periodo.maxCredits || Number(process.env.MAX_CREDITS) || 18;
+      const credits = secciones.reduce((sum, section) => sum + section.subject.credits, 0);
+      if (credits > maxCredits) throw error(400, `La matrícula supera el máximo de ${maxCredits} créditos`);
+      const completed = new Set((user.completedSubjects || []).map(id => id.toString()));
+      for (const section of secciones) {
+        const missing = (section.subject.prerequisiteIds || []).filter(id => !completed.has(id.toString()));
+        if (missing.length) {
+          const names = await Subject.find({ _id: { $in: missing } }).select('code').session(session);
+          throw error(400, `Falta aprobar prerrequisitos: ${names.map(x => x.code).join(', ')}`);
+        }
+        for (const group of section.subject.prerequisiteGroups || []) {
+          if (group.length && !group.some(id => completed.has(id.toString()))) {
+            const alternatives = await Subject.find({ _id: { $in: group } }).select('code').session(session);
+            throw error(400, `Falta aprobar uno de estos prerrequisitos: ${alternatives.map(x => x.code).join(' o ')}`);
+          }
+        }
+      }
+      for (let i = 0; i < secciones.length; i++) for (let j = i + 1; j < secciones.length; j++) {
+        if (horariosChocan(secciones[i].schedule, secciones[j].schedule)) throw error(409, 'Hay un choque de horario entre las secciones seleccionadas');
+      }
+
+      for (const id of sectionIds) {
+        const section = await Section.findOneAndUpdate(
+          { _id: id, status: 'active', $expr: { $lt: ['$enrolledCount', '$capacity'] } },
+          { $inc: { enrolledCount: 1 } },
+          { returnDocument: 'after', session }
+        );
+        if (!section) throw error(409, 'Una o más secciones ya no tienen cupo');
+      }
+      const enrollment = new Enrollment({ user: userId, period: periodo.code, sections: sectionIds, status: 'confirmed' });
+      await enrollment.save({ session });
+      await EnrollmentEvent.insertMany(
+        sectionIds.map(section => ({ enrollment: enrollment._id, student: userId, section, action: 'enrolled', performedBy: userId })),
+        { session }
       );
-      if (!section) throw error(409, 'Una o más secciones ya no tienen cupo');
-      reservadas.push(id);
-    }
-    enrollment = await Enrollment.create({ user: userId, period: periodo.code, sections: sectionIds, status: 'confirmed' });
-    await EnrollmentEvent.insertMany(sectionIds.map(section => ({ enrollment: enrollment._id, student: userId, section, action: 'enrolled', performedBy: userId })));
-    return datosCompletos(enrollment);
+      enrollmentId = enrollment._id;
+    });
   } catch (e) {
-    if (enrollment) { await EnrollmentEvent.deleteMany({ enrollment: enrollment._id }); await Enrollment.deleteOne({ _id: enrollment._id }); }
-    if (reservadas.length) await Section.updateMany({ _id: { $in: reservadas } }, { $inc: { enrolledCount: -1 } });
     if (e.code === 11000) throw error(409, 'Ya existe una matrícula para este período');
     throw e;
+  } finally {
+    await session.endSession();
   }
+  return datosCompletos({ _id: enrollmentId });
 }
 async function obtenerMatricula(userId, enrollmentId, periodCode) {
   const query = { user: userId };
@@ -100,7 +107,7 @@ async function obtenerMatricula(userId, enrollmentId, periodCode) {
 async function historial(userId) {
   const [enrollments, events] = await Promise.all([
     Enrollment.find({ user: userId }).sort({ enrolledAt: -1 }).populate({ path: 'sections', populate: { path: 'subject', select: 'code name credits' } }),
-    EnrollmentEvent.find({ student: userId }).sort({ createdAt: -1 }).populate({ path: 'section', populate: { path: 'subject', select: 'code name credits' } })
+    EnrollmentEvent.find({ student: userId }).sort({ createdAt: -1 }).populate({ path: 'section', populate: { path: 'subject', select: 'code name credits' } }).populate('performedBy', 'firstName lastName role')
   ]);
   return { enrollments, events };
 }

@@ -4,6 +4,7 @@ const Period = require('../models/Period');
 const User = require('../models/User');
 const Enrollment = require('../models/Enrollment');
 const mongoose = require('mongoose');
+const adminSectionService = require('../services/admin-section.service');
 
 function fail(res, error) {
   const status = error.status || (error.code === 11000 ? 409 : (error.name === 'ValidationError' || error.name === 'CastError' ? 400 : 500));
@@ -16,10 +17,47 @@ async function editarAsignatura(req, res) { try { const fields = ['code', 'name'
 async function desactivarAsignatura(req, res) { try { const subject = await Subject.findByIdAndUpdate(req.params.id, { status: 'inactive' }, { returnDocument: 'after', runValidators: true }); if (!subject) return res.status(404).json({ success: false, message: 'Asignatura no encontrada' }); await Section.updateMany({ subject: subject._id }, { status: 'inactive' }); res.json({ success: true, message: 'Asignatura desactivada y conservada en el historial', data: subject }); } catch (e) { fail(res, e); } }
 async function listarSecciones(req, res) { try { const data = await Section.find(req.query.all === 'true' ? {} : { status: 'active' }).populate('subject', 'code name credits status').populate('period', 'code status').sort({ sectionCode: 1 }); res.json({ success: true, total: data.length, data }); } catch (e) { fail(res, e); } }
 async function validarReferenciasSeccion(body) { for (const [field, Model, label] of [['subject', Subject, 'Asignatura'], ['period', Period, 'Período']]) { if (!body[field] || !mongoose.isValidObjectId(body[field]) || !(await Model.exists({ _id: body[field] }))) { const e = new Error(`${label} inválido o inexistente`); e.status = 400; throw e; } } }
-async function crearSeccion(req, res) { try { const fields = ['subject', 'period', 'sectionCode', 'teacherName', 'schedule', 'classroom', 'capacity', 'status']; const body = Object.fromEntries(Object.entries(req.body).filter(([key]) => fields.includes(key))); await validarReferenciasSeccion(body); const subject = await Subject.findById(body.subject); if (subject.status !== 'active') return res.status(409).json({ success: false, message: 'No se pueden abrir secciones de una asignatura inactiva' }); const data = await Section.create(body); res.status(201).json({ success: true, data }); } catch (e) { fail(res, e); } }
-async function editarSeccion(req, res) { try { const fields = ['subject', 'period', 'sectionCode', 'teacherName', 'schedule', 'classroom', 'capacity', 'status']; const body = Object.fromEntries(Object.entries(req.body).filter(([key]) => fields.includes(key))); const current = await Section.findById(req.params.id); if (!current) return res.status(404).json({ success: false, message: 'Sección no encontrada' }); const merged = { subject: body.subject || current.subject, period: body.period || current.period }; await validarReferenciasSeccion(merged); if (body.capacity !== undefined && Number(body.capacity) < current.enrolledCount) return res.status(409).json({ success: false, message: 'El cupo no puede ser menor que los estudiantes matriculados' }); if (body.subject) { const subject = await Subject.findById(body.subject); if (subject.status !== 'active') return res.status(409).json({ success: false, message: 'No se puede asociar una sección a una asignatura inactiva' }); } const data = await Section.findByIdAndUpdate(req.params.id, body, { returnDocument: 'after', runValidators: true }).populate('subject', 'code name credits').populate('period', 'code status'); res.json({ success: true, data }); } catch (e) { fail(res, e); } }
-async function desactivarSeccion(req, res) { try { const data = await Section.findByIdAndUpdate(req.params.id, { status: 'inactive' }, { returnDocument: 'after' }); if (!data) return res.status(404).json({ success: false, message: 'Sección no encontrada' }); res.json({ success: true, data }); } catch (e) { fail(res, e); } }
-async function ocupacion(req, res) { try { const data = await Section.find().populate('subject', 'code name').select('subject sectionCode capacity enrolledCount status'); res.json({ success: true, total: data.length, data: data.map(s => ({ id: s._id, subject: s.subject, sectionCode: s.sectionCode, capacity: s.capacity, enrolledCount: s.enrolledCount, available: s.capacity - s.enrolledCount, status: s.status })) }); } catch (e) { fail(res, e); } }
+async function crearSeccion(req, res) {
+  try {
+    const fields = ['subject', 'period', 'sectionCode', 'teacherName', 'schedule', 'classroom', 'capacity'];
+    const body = Object.fromEntries(Object.entries(req.body).filter(([key]) => fields.includes(key)));
+    await validarReferenciasSeccion(body);
+    const subject = await Subject.findById(body.subject);
+    if (subject.status !== 'active') return res.status(409).json({ success: false, message: 'No se pueden abrir secciones de una asignatura inactiva' });
+    const data = await Section.create(body);
+    res.status(201).json({ success: true, data });
+  } catch (e) { fail(res, e); }
+}
+async function editarSeccion(req, res) {
+  try {
+    const fields = ['subject', 'period', 'sectionCode', 'teacherName', 'schedule', 'classroom', 'capacity', 'status'];
+    const body = Object.fromEntries(Object.entries(req.body).filter(([key]) => fields.includes(key)));
+    const current = await Section.findById(req.params.id);
+    if (!current) return res.status(404).json({ success: false, message: 'Sección no encontrada' });
+    if (current.cancelledAt) return res.status(409).json({ success: false, message: 'No se puede editar una sección cancelada' });
+    if (body.status === 'inactive' && current.status !== 'inactive') return res.status(409).json({ success: false, message: 'Usa la acción de cancelar sección para desactivarla' });
+
+    const merged = { subject: body.subject || current.subject, period: body.period || current.period };
+    await validarReferenciasSeccion(merged);
+    if (body.capacity !== undefined && Number(body.capacity) < current.enrolledCount) {
+      return res.status(409).json({ success: false, message: 'El cupo no puede ser menor que los estudiantes matriculados' });
+    }
+    if (body.subject) {
+      const subject = await Subject.findById(body.subject);
+      if (subject.status !== 'active') return res.status(409).json({ success: false, message: 'No se puede asociar una sección a una asignatura inactiva' });
+    }
+
+    const data = await Section.findOneAndUpdate(
+      { _id: req.params.id, cancelledAt: { $exists: false } },
+      body,
+      { returnDocument: 'after', runValidators: true }
+    ).populate('subject', 'code name credits').populate('period', 'code status');
+    if (!data) return res.status(409).json({ success: false, message: 'No se puede editar una sección cancelada' });
+    res.json({ success: true, data });
+  } catch (e) { fail(res, e); }
+}
+async function desactivarSeccion(req, res) { try { const result = await adminSectionService.cancelarSeccion(req.params.id, req.user.sub, req.body?.reason); res.json({ success: true, message: `Sección cancelada y retirada de ${result.affectedEnrollments} matrícula(s)`, data: result }); } catch (e) { fail(res, e); } }
+async function ocupacion(req, res) { try { const data = await Section.find().populate('subject', 'code name').select('subject sectionCode capacity enrolledCount status cancelledAt'); res.json({ success: true, total: data.length, data: data.map(s => ({ id: s._id, subject: s.subject, sectionCode: s.sectionCode, capacity: s.capacity, enrolledCount: s.enrolledCount, available: s.capacity - s.enrolledCount, status: s.status, cancelled: Boolean(s.cancelledAt) })) }); } catch (e) { fail(res, e); } }
 async function periodo(req, res) { try {
   const { code, status, enrollmentStart, enrollmentEnd, withdrawalDeadline, startDate, maxCredits } = req.body;
   if (!code || !['open', 'closed'].includes(status)) return res.status(400).json({ success: false, message: 'Envía code y status open/closed' });
