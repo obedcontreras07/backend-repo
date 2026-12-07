@@ -35,7 +35,7 @@ async function confirmarMatricula(userId, datos) {
       if (periodo.enrollmentStart && Date.now() < periodo.enrollmentStart.getTime()) throw error(409, 'El período de matrícula todavía no inicia');
       validarFecha(periodo, 'enrollmentEnd', 'El plazo de matrícula ha finalizado');
       const existente = await Enrollment.findOne({ user: userId, period: periodo.code }).session(session);
-      if (existente) throw error(409, 'Ya existe una matrícula para este período');
+      if (existente && existente.sections.length > 0) throw error(409, 'Ya existe una matrícula para este período');
 
       const user = await User.findById(userId).session(session);
       const secciones = await Section.find({ _id: { $in: sectionIds }, status: 'active' })
@@ -77,7 +77,14 @@ async function confirmarMatricula(userId, datos) {
         );
         if (!section) throw error(409, 'Una o más secciones ya no tienen cupo');
       }
-      const enrollment = new Enrollment({ user: userId, period: periodo.code, sections: sectionIds, status: 'confirmed' });
+      let enrollment = existente;
+      if (enrollment) {
+        enrollment.sections = sectionIds;
+        enrollment.status = 'confirmed';
+        enrollment.enrolledAt = new Date();
+      } else {
+        enrollment = new Enrollment({ user: userId, period: periodo.code, sections: sectionIds, status: 'confirmed' });
+      }
       await enrollment.save({ session });
       await EnrollmentEvent.insertMany(
         sectionIds.map(section => ({ enrollment: enrollment._id, student: userId, section, action: 'enrolled', performedBy: userId })),
