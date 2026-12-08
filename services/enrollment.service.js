@@ -52,6 +52,11 @@ async function confirmarMatricula(userId, datos) {
       const credits = secciones.reduce((sum, section) => sum + section.subject.credits, 0);
       if (credits > maxCredits) throw error(400, `La matrícula supera el máximo de ${maxCredits} créditos`);
       const completed = new Set((user.completedSubjects || []).map(id => id.toString()));
+      const alreadyApproved = secciones.filter(s => completed.has(s.subject._id.toString()));
+      if (alreadyApproved.length) {
+        const codes = [...new Set(alreadyApproved.map(s => s.subject.code))].join(', ');
+        throw error(400, `No puedes matricular asignaturas ya aprobadas: ${codes}`);
+      }
       for (const section of secciones) {
         const missing = (section.subject.prerequisiteIds || []).filter(id => !completed.has(id.toString()));
         if (missing.length) {
